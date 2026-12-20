@@ -18,7 +18,10 @@ button{border:0;color:white;background:var(--blue);font-weight:bold;cursor:point
 .live{text-align:center;background:linear-gradient(135deg,#fff7ed,#eff6ff)}.live .state{font-size:14px;color:#475569}.live .winner{font-size:25px;font-weight:bold;color:#15803d;margin:12px 0}.live .when{font-size:13px;color:#64748b}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;border-bottom:1px solid #e8edf5;text-align:right}th{background:#f8fafc}
 .tablewrap{overflow:auto}.pill{display:inline-block;padding:5px 10px;border-radius:30px;background:#e0f2fe;color:#075985;font-size:12px}
-#rolling{font-size:24px;font-weight:bold;color:#2563eb;min-height:40px;margin:12px}
+#rolling{font-size:clamp(30px,7vw,58px);font-weight:900;line-height:1.5;color:#2563eb;min-height:88px;margin:16px auto;max-width:100%;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 8px}
+#rolling.name-pop{animation:namePop 2.2s ease-in-out both}
+@keyframes namePop{0%{transform:scale(.55);opacity:.25}25%{transform:scale(1.28);opacity:1}62%{transform:scale(1.08);opacity:1}100%{transform:scale(.82);opacity:1}}
+@media(prefers-reduced-motion:reduce){#rolling.name-pop{animation:none}}
 footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 @media(max-width:600px){header h1{font-size:21px}.card{padding:14px}th,td{padding:8px;font-size:12px}}
 </style></head>
@@ -51,7 +54,16 @@ const SUPABASE_KEY='sb_publishable_k4i-Xwr3fQ9kGCIIg3aqfw_zZxoHgOB';
 const ADMIN='matiullahsarwan0@gmail.com';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
-let participants=[],winners=new Set(),currentSession=null;
+let participants=[],winners=new Set(),currentSession=null,rollingIndex=0;
+const nameColors=['#e11d48','#2563eb','#7c3aed','#059669','#d97706','#0891b2','#c026d3'];
+function displayRollingName(name){
+ const el=$('rolling');if(!el)return;
+ el.classList.remove('name-pop');
+ el.textContent=name||'';
+ el.style.color=nameColors[rollingIndex++%nameColors.length];
+ void el.offsetWidth;
+ el.classList.add('name-pop');
+}
 function msg(id,text){$(id).textContent=text;$(id).classList.remove('hidden')}
 function hide(id){$(id).classList.add('hidden')}
 function fullName(p){return [p.first_name,p.surname,p.father_name?'د '+p.father_name+' زوی':''].filter(Boolean).join(' ')}
@@ -168,7 +180,7 @@ $('startDraw').onclick=async()=>{
  $('liveState').textContent='قرعه‌کشي روانه ده...';$('liveWinner').textContent='';$('liveWhen').textContent='';
  const intervalMs=Math.max(1,Math.min(60,Number(live.interval_seconds)||10))*1000;
  let n=0;
- const showNextName=()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);$('rolling').textContent=shown;n++;db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1)};
+ const showNextName=()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);displayRollingName(shown);n++;db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1)};
  showNextName();
  const spin=setInterval(()=>{if(n>=10){clearInterval(spin);return}showNextName()},intervalMs);
  await new Promise(r=>setTimeout(r,intervalMs*9));clearInterval(spin);
@@ -195,7 +207,7 @@ async function loadPublic(){
  const {data,error}=await db.from('lottery_live').select('*').eq('id',1).maybeSingle();
  if(error||!data)return;
  $('liveState').textContent=data.status==='scheduled'?'راتلونکې لاتري: '+(data.title||'') : data.status==='running'?'قرعه‌کشي روانه ده...':data.status==='winner'?'قرعه‌کشي بشپړه شوه':'اوس مهال کومه فعاله قرعه‌کشي نشته.';
- $('rolling').textContent=data.status==='running'?(data.current_name||'نومونه روان دي...'):'';
+ if(data.status==='running'&&data.current_name){if($('rolling').textContent!==data.current_name)displayRollingName(data.current_name)}else{$('rolling').textContent='';$('rolling').classList.remove('name-pop')}
  $('liveWinner').textContent=data.winner_name?('🏆 '+data.winner_name+' '+(data.winner_surname||'')):'د ګټونکي نوم دلته ښکاري';
  $('liveWhen').textContent=data.announced_at?'د اعلان نېټه: '+fmt(data.announced_at):data.scheduled_at?'د پیل ټاکل شوی وخت: '+fmt(data.scheduled_at):'';
 }
