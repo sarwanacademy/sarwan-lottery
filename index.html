@@ -41,7 +41,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 </div>
 <div id="adminMsg" class="status hidden"></div>
 <div class="grid" style="margin-top:16px"><input id="search" placeholder="د ګډونوال نوم، تخلص یا د پلار نوم ولټوه"><button id="export" class="gold">Excel فایل ښکته کړه</button></div><div class="muted" id="participantCount"></div><div class="tablewrap"><table><thead><tr><th>شمېره</th><th>نوم</th><th>تخلص</th><th>د پلار نوم</th><th>ګټلی؟</th></tr></thead><tbody id="peopleRows"></tbody></table></div></section>
-<section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د څاروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"></div><button id="schedule" class="gold">وخت ثبت کړه</button><button id="startDraw" class="green">قرعه‌کشي پیل کړه</button><p class="muted">قرعه‌کشي یوازې د ټاکل شوي وخت له رسېدو وروسته پیل کېدای شي. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
+<section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د څاروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"><label>د دوو نومونو ترمنځ وخت (ثانیې)<input id="nameInterval" type="number" min="1" max="60" step="1" value="10"></label></div><p class="muted">دلته ۱۰ یا ۲۰ ثانیې وټاکه. هر نوم به همدومره وخت ښکاري، بیا به بل نوم راشي.</p><button id="schedule" class="gold">وخت ثبت کړه</button><button id="startDraw" class="green">قرعه‌کشي پیل کړه</button><p class="muted">قرعه‌کشي یوازې د ټاکل شوي وخت له رسېدو وروسته پیل کېدای شي. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
 <section class="card"><h2>🏆 د پخوانیو ګټونکو تاریخچه</h2><button id="exportResults" class="dark">د پایلو Excel ښکته کړه</button><div class="tablewrap"><table><thead><tr><th>عنوان</th><th>ګټونکی</th><th>د اعلان نېټه</th></tr></thead><tbody id="historyRows"></tbody></table></div></section>
 </div>
 </main><footer>د څاروان اکاډمۍ | د لاتري سیستم</footer>
@@ -144,9 +144,10 @@ $('schedule').onclick=async()=>{
  const value=$('drawTime').value,title=$('drawTitle').value.trim()||'لاتري';
  if(!value){msg('drawMsg','د لاتري نېټه او وخت وټاکه.');return}
  const when=new Date(value);
+ const intervalSeconds=Math.max(1,Math.min(60,parseInt($('nameInterval').value,10)||10));
  const {data:draw,error}=await db.from('lottery_draws').insert({title,scheduled_at:when.toISOString(),status:'scheduled',created_by:currentSession.user.id}).select().single();
  if(error){msg('drawMsg','وخت ثبت نه شو: '+error.message);return}
- const {error:le}=await db.from('lottery_live').upsert({id:1,draw_id:draw.id,title,status:'scheduled',scheduled_at:when.toISOString(),current_name:null,winner_name:null,winner_surname:null,announced_at:null,updated_at:new Date().toISOString()});
+ const {error:le}=await db.from('lottery_live').upsert({id:1,draw_id:draw.id,title,status:'scheduled',scheduled_at:when.toISOString(),interval_seconds:intervalSeconds,current_name:null,winner_name:null,winner_surname:null,announced_at:null,updated_at:new Date().toISOString()});
  if(le){msg('drawMsg','لاتري جوړه شوه خو ژوندی حالت نه شو تازه کېدای: '+le.message);return}
  msg('drawMsg','د لاتري وخت ثبت شو: '+fmt(when));
 };
@@ -165,8 +166,12 @@ $('startDraw').onclick=async()=>{
  await db.from('lottery_draws').update({status:'running',started_at:new Date().toISOString()}).eq('id',live.draw_id);
  await db.from('lottery_live').update({status:'running',current_name:null,updated_at:new Date().toISOString()}).eq('id',1);
  $('liveState').textContent='قرعه‌کشي روانه ده...';$('liveWinner').textContent='';$('liveWhen').textContent='';
- let n=0;const spin=setInterval(()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);$('rolling').textContent=shown;n++;db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1)},350);
- await new Promise(r=>setTimeout(r,6500));clearInterval(spin);
+ const intervalMs=Math.max(1,Math.min(60,Number(live.interval_seconds)||10))*1000;
+ let n=0;
+ const showNextName=()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);$('rolling').textContent=shown;n++;db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1)};
+ showNextName();
+ const spin=setInterval(()=>{if(n>=10){clearInterval(spin);return}showNextName()},intervalMs);
+ await new Promise(r=>setTimeout(r,intervalMs*9));clearInterval(spin);
  const winner=eligible[Math.floor(Math.random()*eligible.length)],now=new Date().toISOString();
  const {error:entryErr}=await db.from('lottery_draw_entries').insert(eligible.map(p=>({draw_id:live.draw_id,participant_id:p.id})));
  if(entryErr){msg('drawMsg','د ګډونوالو لېست خوندي نه شو: '+entryErr.message);$('startDraw').disabled=false;return}
