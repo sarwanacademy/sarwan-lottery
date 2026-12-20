@@ -24,15 +24,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px;bord
 @media(prefers-reduced-motion:reduce){#rolling.name-pop{animation:none}}
 footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 @media(max-width:600px){header h1{font-size:21px}.card{padding:14px}th,td{padding:8px;font-size:12px}}
-</style></head>
+.admin-toggle{position:fixed;bottom:12px;left:12px;width:auto;z-index:10;padding:8px 12px;font-size:12px;background:#14213d}.smallbtn{width:auto;padding:6px 10px;font-size:12px}#rolling.name-pop{animation:spinName 2.2s ease-in-out both}@keyframes spinName{0%{transform:rotate(-12deg) scale(.65);opacity:.3}35%{transform:rotate(8deg) scale(1.15);opacity:1}100%{transform:rotate(0) scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){#rolling.name-pop{animation:none}}</style></head>
 <body>
 <header><h1>🎉 د څاروان اکاډمۍ لاتري</h1><p>د ګډونوالو نوملیکنه، ژوندۍ قرعه‌کشي او د پایلو اعلان</p></header>
 <main>
 <section class="card live"><h2>🔴 ژوندۍ لاتري</h2><div class="state" id="liveState">اوس مهال کومه فعاله قرعه‌کشي نشته.</div><div id="rolling"></div><div class="winner" id="liveWinner">د ګټونکي نوم دلته ښکاري</div><div class="when" id="liveWhen"></div></section>
-<section class="card" id="loginCard"><h2>🔐 د مدیر ننوتل</h2><p class="muted">د مدیر ایمیل ته به شپږ عددي کوډ ولېږل شي.</p><input id="email" type="email" placeholder="د مدیر ایمیل" value="matiullahsarwan0@gmail.com"><button id="sendOtp">د تایید کوډ راولېږه</button><div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="۶ عددي کوډ"><button id="verifyOtp" class="green">تایید او ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
+<button id="adminToggle" class="admin-toggle">⚙️ مدیر</button><section class="card hidden" id="loginCard"><h2>🔐 د مدیر ننوتل</h2><p class="muted">د مدیر ایمیل ته به شپږ عددي کوډ ولېږل شي.</p><input id="email" type="email" placeholder="د مدیر ایمیل" value="matiullahsarwan0@gmail.com"><input id="password" type="password" autocomplete="current-password" placeholder="پاسورډ"><button id="passwordLogin" class="green">په پاسورډ ننوتل</button><button id="sendOtp">د تایید کوډ راولېږه</button><div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="۶ عددي کوډ"><button id="verifyOtp" class="green">تایید او ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
 <div id="adminArea" class="hidden">
 <section class="card"><div class="grid" style="align-items:center"><h2>⚙️ د مدیر کنټرول</h2><button id="logout" class="red">وتل</button></div>
-<h2>ګډونوال ثبتول</h2><div class="grid"><input id="first" placeholder="نوم"><input id="surname" placeholder="تخلص"><input id="father" placeholder="د پلار نوم"></div><button id="addPerson" class="green">ګډونوال ثبت کړه</button>
+<button id="setPassword" class="dark">د مدیر پاسورډ ټاکل</button><div id="passwordMsg" class="status hidden"></div><h2>ګډونوال ثبتول</h2><div class="grid"><input id="first" placeholder="نوم"><input id="surname" placeholder="تخلص"><input id="father" placeholder="د پلار نوم"></div><button id="addPerson" class="green">ګډونوال ثبت کړه</button>
 <div class="status" style="background:#f0fdf4;color:#166534;margin-top:16px">
 <strong>📥 د Excel له لارې ګډونوال اضافه کړه</strong>
 <p class="muted">Excel فایل پورته کړه. د نوم، تخلص او د پلار نوم کالمونه وپېژني. که یوازې د نوم یو کالم وي، هم نومونه ثبتوي.</p>
@@ -45,7 +45,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 <div id="adminMsg" class="status hidden"></div>
 <div class="grid" style="margin-top:16px"><input id="search" placeholder="د ګډونوال نوم، تخلص یا د پلار نوم ولټوه"><button id="export" class="gold">Excel فایل ښکته کړه</button></div><div class="muted" id="participantCount"></div><div class="tablewrap"><table><thead><tr><th>شمېره</th><th>نوم</th><th>تخلص</th><th>د پلار نوم</th><th>ګټلی؟</th></tr></thead><tbody id="peopleRows"></tbody></table></div></section>
 <section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د څاروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"><label>د دوو نومونو ترمنځ وخت (ثانیې)<input id="nameInterval" type="number" min="1" max="60" step="1" value="10"></label></div><p class="muted">دلته ۱۰ یا ۲۰ ثانیې وټاکه. هر نوم به همدومره وخت ښکاري، بیا به بل نوم راشي.</p><button id="schedule" class="gold">وخت ثبت کړه</button><p class="muted">قرعه‌کشي به په ټاکلي وخت په اتومات ډول پیل شي. مدیر ته د پیل تڼۍ وهلو اړتیا نشته. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
-<section class="card"><h2>🏆 د پخوانیو ګټونکو تاریخچه</h2><button id="exportResults" class="dark">د پایلو Excel ښکته کړه</button><div class="tablewrap"><table><thead><tr><th>عنوان</th><th>ګټونکی</th><th>د اعلان نېټه</th></tr></thead><tbody id="historyRows"></tbody></table></div></section>
+<section class="card"><h2>🏆 د پخوانیو ګټونکو تاریخچه</h2><button id="exportResults" class="dark">د پایلو Excel ښکته کړه</button><div class="tablewrap"><table><thead><tr><th>عنوان</th><th>ګټونکی</th><th>د اعلان نېټه</th><th>حذف</th></tr></thead><tbody id="historyRows"></tbody></table></div></section>
 </div>
 </main><footer>د څاروان اکاډمۍ | د لاتري سیستم</footer>
 <script>
@@ -71,9 +71,24 @@ function fmt(v){return v?new Date(v).toLocaleString('ps-AF',{dateStyle:'medium',
 async function checkSession(){
  const {data:{session}}=await db.auth.getSession();currentSession=session;
  const isAdmin=session?.user?.email?.toLowerCase()===ADMIN;
+ $("adminToggle").classList.toggle("hidden",isAdmin);
  $('loginCard').classList.toggle('hidden',isAdmin);$('adminArea').classList.toggle('hidden',!isAdmin);
  if(isAdmin){await loadAdmin()}
 }
+$('adminToggle').onclick=()=>{$('loginCard').classList.toggle('hidden');if(!$('loginCard').classList.contains('hidden'))$('loginCard').scrollIntoView({behavior:'smooth',block:'center'});};
+$('passwordLogin').onclick=async()=>{
+ const email=$('email').value.trim().toLowerCase(),password=$('password').value;
+ if(email!==ADMIN||!password){msg('loginMsg','د مدیر ایمیل او پاسورډ ولیکه.');return}
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg('loginMsg','ننوتل ناکام شول: '+error.message);return}
+ $('password').value='';await checkSession();
+};
+$('setPassword').onclick=async()=>{
+ const password=prompt('نوی پاسورډ ولیکه (لږ تر لږه ۸ توري):');
+ if(!password)return;if(password.length<8){msg('passwordMsg','پاسورډ باید لږ تر لږه ۸ توري ولري.');return}
+ const {error}=await db.auth.updateUser({password});
+ msg('passwordMsg',error?'پاسورډ بدل نه شو: '+error.message:'پاسورډ وټاکل شو.');
+};
 $('sendOtp').onclick=async()=>{
  const email=$('email').value.trim().toLowerCase();
  if(email!==ADMIN){msg('loginMsg','دا ایمیل د مدیر له ایمیل سره برابر نه دی.');return}
@@ -167,8 +182,17 @@ async function loadHistory(){
  const {data,error}=await db.from('lottery_draws').select('id,title,completed_at,winner_participant_id,lottery_participants(first_name,surname,father_name)').not('winner_participant_id','is',null).order('completed_at',{ascending:false});
  if(error){$('historyRows').innerHTML='<tr><td colspan="3">تاریخچه نه لوډ کېږي.</td></tr>';return}
  window.historyData=data||[];
- $('historyRows').innerHTML=window.historyData.map(d=>'<tr><td>'+esc(d.title)+'</td><td>'+esc(d.lottery_participants?fullName(d.lottery_participants):'')+'</td><td>'+fmt(d.completed_at)+'</td></tr>').join('');
+ $('historyRows').innerHTML=window.historyData.map(d=>'<tr><td>'+esc(d.title)+'</td><td>'+esc(d.lottery_participants?fullName(d.lottery_participants):'')+'</td><td>'+fmt(d.completed_at)+'</td><td><button class="red smallbtn" data-draw="'+esc(d.id)+'">حذف</button></td></tr>').join('');
 }
+$('historyRows').onclick=async e=>{
+ const b=e.target.closest('[data-draw]');if(!b)return;
+ const d=(window.historyData||[]).find(x=>String(x.id)===b.dataset.draw);if(!d)return;
+ if(!confirm('دا پخوانۍ لاتري او پایله حذف شي؟'))return;
+ b.disabled=true;
+ const {data,error}=await db.from('lottery_draws').delete().eq('id',d.id).select('id');
+ if(error||!data?.length){msg('adminMsg','لاتري حذف نه شوه: '+(error?.message||''));b.disabled=false;return}
+ msg('adminMsg','پخوانۍ لاتري حذف شوه.');await loadAdmin();
+};
 function download(rows,name){const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'لاتري');XLSX.writeFile(wb,name)}
 $('export').onclick=()=>download(participants.map((p,i)=>({شمېره:i+1,نوم:p.first_name,تخلص:p.surname,د_پلار_نوم:p.father_name,مخکینی_ګټونکی:winners.has(p.id)?'هو':'نه',ثبت_نېټه:fmt(p.created_at)})),'lottery-participants.xlsx');
 $('exportResults').onclick=()=>download((window.historyData||[]).map(d=>({د_لاتري_عنوان:d.title,ګټونکی:d.lottery_participants?fullName(d.lottery_participants):'',د_اعلان_نېټه:fmt(d.completed_at)})),'lottery-results.xlsx');
