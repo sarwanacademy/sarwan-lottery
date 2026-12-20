@@ -146,7 +146,7 @@ $('schedule').onclick=async()=>{
  const when=new Date(value);
  const {data:draw,error}=await db.from('lottery_draws').insert({title,scheduled_at:when.toISOString(),status:'scheduled',created_by:currentSession.user.id}).select().single();
  if(error){msg('drawMsg','وخت ثبت نه شو: '+error.message);return}
- const {error:le}=await db.from('lottery_live').upsert({id:1,draw_id:draw.id,title,status:'scheduled',scheduled_at:when.toISOString(),winner_name:null,winner_surname:null,announced_at:null,updated_at:new Date().toISOString()});
+ const {error:le}=await db.from('lottery_live').upsert({id:1,draw_id:draw.id,title,status:'scheduled',scheduled_at:when.toISOString(),current_name:null,winner_name:null,winner_surname:null,announced_at:null,updated_at:new Date().toISOString()});
  if(le){msg('drawMsg','لاتري جوړه شوه خو ژوندی حالت نه شو تازه کېدای: '+le.message);return}
  msg('drawMsg','د لاتري وخت ثبت شو: '+fmt(when));
 };
@@ -163,16 +163,16 @@ $('startDraw').onclick=async()=>{
  if(!eligible.length){msg('drawMsg','ټول ګډونوال مخکې ګټونکي شوي دي یا ګډونوال نشته.');return}
  $('startDraw').disabled=true;
  await db.from('lottery_draws').update({status:'running',started_at:new Date().toISOString()}).eq('id',live.draw_id);
- await db.from('lottery_live').update({status:'running',updated_at:new Date().toISOString()}).eq('id',1);
+ await db.from('lottery_live').update({status:'running',current_name:null,updated_at:new Date().toISOString()}).eq('id',1);
  $('liveState').textContent='قرعه‌کشي روانه ده...';$('liveWinner').textContent='';$('liveWhen').textContent='';
- let n=0;const spin=setInterval(()=>{$('rolling').textContent=fullName(eligible[Math.floor(Math.random()*eligible.length)]);n++},90);
+ let n=0;const spin=setInterval(()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);$('rolling').textContent=shown;n++;db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1)},350);
  await new Promise(r=>setTimeout(r,6500));clearInterval(spin);
  const winner=eligible[Math.floor(Math.random()*eligible.length)],now=new Date().toISOString();
  const {error:entryErr}=await db.from('lottery_draw_entries').insert(eligible.map(p=>({draw_id:live.draw_id,participant_id:p.id})));
  if(entryErr){msg('drawMsg','د ګډونوالو لېست خوندي نه شو: '+entryErr.message);$('startDraw').disabled=false;return}
  const {error:winErr}=await db.from('lottery_draws').update({status:'completed',completed_at:now,winner_participant_id:winner.id}).eq('id',live.draw_id);
  if(winErr){msg('drawMsg','ګټونکی خوندي نه شو: '+winErr.message);$('startDraw').disabled=false;return}
- const {error:pubErr}=await db.from('lottery_live').update({status:'completed',winner_name:winner.first_name,winner_surname:winner.surname,announced_at:now,updated_at:now}).eq('id',1);
+ const {error:pubErr}=await db.from('lottery_live').update({status:'winner',current_name:null,winner_name:winner.first_name,winner_surname:winner.surname,announced_at:now,updated_at:now}).eq('id',1);
  if(pubErr){msg('drawMsg','ګټونکی ثبت شو خو عامه اعلان تازه نه شو: '+pubErr.message)}
  $('rolling').textContent='';$('liveState').textContent='قرعه‌کشي بشپړه شوه';$('liveWinner').textContent='🏆 '+fullName(winner);$('liveWhen').textContent='د اعلان نېټه: '+fmt(now);
  msg('drawMsg','ګټونکی اعلان شو: '+fullName(winner));$('startDraw').disabled=false;await loadAdmin();
@@ -189,7 +189,8 @@ $('exportResults').onclick=()=>download((window.historyData||[]).map(d=>({د_ل�
 async function loadPublic(){
  const {data,error}=await db.from('lottery_live').select('*').eq('id',1).maybeSingle();
  if(error||!data)return;
- $('liveState').textContent=data.status==='scheduled'?'راتلونکې لاتري: '+(data.title||'') : data.status==='running'?'قرعه‌کشي روانه ده...':data.status==='completed'?'قرعه‌کشي بشپړه شوه':'اوس مهال کومه فعاله قرعه‌کشي نشته.';
+ $('liveState').textContent=data.status==='scheduled'?'راتلونکې لاتري: '+(data.title||'') : data.status==='running'?'قرعه‌کشي روانه ده...':data.status==='winner'?'قرعه‌کشي بشپړه شوه':'اوس مهال کومه فعاله قرعه‌کشي نشته.';
+ $('rolling').textContent=data.status==='running'?(data.current_name||'نومونه روان دي...'):'';
  $('liveWinner').textContent=data.winner_name?('🏆 '+data.winner_name+' '+(data.winner_surname||'')):'د ګټونکي نوم دلته ښکاري';
  $('liveWhen').textContent=data.announced_at?'د اعلان نېټه: '+fmt(data.announced_at):data.scheduled_at?'د پیل ټاکل شوی وخت: '+fmt(data.scheduled_at):'';
 }
