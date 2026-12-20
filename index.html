@@ -180,7 +180,7 @@ $('startDraw').onclick=async()=>{
  $('liveState').textContent='قرعه‌کشي روانه ده...';$('liveWinner').textContent='';$('liveWhen').textContent='';
  const intervalMs=Math.max(1,Math.min(60,Number(live.interval_seconds)||10))*1000;
  let n=0;
- const showNextName=()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);displayRollingName(shown);n++;db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1)};
+ const showNextName=async()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);displayRollingName(shown);n++;const {error:publishError}=await db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1);if(publishError){msg('drawMsg','نوم په سکرین ښکاري، خو نورو ته د لېږلو ستونزه ده: '+publishError.message)}};
  showNextName();
  const spin=setInterval(()=>{if(n>=10){clearInterval(spin);return}showNextName()},intervalMs);
  await new Promise(r=>setTimeout(r,intervalMs*9));clearInterval(spin);
@@ -211,7 +211,7 @@ async function loadPublic(){
  $('liveWinner').textContent=data.winner_name?('🏆 '+data.winner_name+' '+(data.winner_surname||'')):'د ګټونکي نوم دلته ښکاري';
  $('liveWhen').textContent=data.announced_at?'د اعلان نېټه: '+fmt(data.announced_at):data.scheduled_at?'د پیل ټاکل شوی وخت: '+fmt(data.scheduled_at):'';
 }
-db.channel('lottery-live-updates').on('postgres_changes',{event:'*',schema:'public',table:'lottery_live',filter:'id=eq.1'},loadPublic).subscribe();
+db.channel('lottery-live-updates').on('postgres_changes',{event:'*',schema:'public',table:'lottery_live',filter:'id=eq.1'},loadPublic).subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){$('liveState').textContent='ژوندۍ اړیکه کمزورې ده، د تازه معلوماتو انتظار...';}});
 db.auth.onAuthStateChange(()=>setTimeout(checkSession,0));
-loadPublic();checkSession();
+loadPublic();setInterval(loadPublic,1200);checkSession();
 </script></body></html>
