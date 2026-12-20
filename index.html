@@ -2,7 +2,7 @@
 <html lang="ps" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>د سروان اکاډمۍ لاتري</title>
+<title>د څاروان اکاډمۍ لاتري</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -23,7 +23,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 @media(max-width:600px){header h1{font-size:21px}.card{padding:14px}th,td{padding:8px;font-size:12px}}
 </style></head>
 <body>
-<header><h1>🎉 د سروان اکاډمۍ لاتري</h1><p>د ګډونوالو نوملیکنه، ژوندۍ قرعه‌کشي او د پایلو اعلان</p></header>
+<header><h1>🎉 د څاروان اکاډمۍ لاتري</h1><p>د ګډونوالو نوملیکنه، ژوندۍ قرعه‌کشي او د پایلو اعلان</p></header>
 <main>
 <section class="card live"><h2>🔴 ژوندۍ لاتري</h2><div class="state" id="liveState">اوس مهال کومه فعاله قرعه‌کشي نشته.</div><div id="rolling"></div><div class="winner" id="liveWinner">د ګټونکي نوم دلته ښکاري</div><div class="when" id="liveWhen"></div></section>
 <section class="card" id="loginCard"><h2>🔐 د مدیر ننوتل</h2><p class="muted">د مدیر ایمیل ته به شپږ عددي کوډ ولېږل شي.</p><input id="email" type="email" placeholder="د مدیر ایمیل" value="matiullahsarwan0@gmail.com"><button id="sendOtp">د تایید کوډ راولېږه</button><div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="۶ عددي کوډ"><button id="verifyOtp" class="green">تایید او ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
@@ -31,10 +31,10 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 <section class="card"><div class="grid" style="align-items:center"><h2>⚙️ د مدیر کنټرول</h2><button id="logout" class="red">وتل</button></div>
 <h2>ګډونوال ثبتول</h2><div class="grid"><input id="first" placeholder="نوم"><input id="surname" placeholder="تخلص"><input id="father" placeholder="د پلار نوم"></div><button id="addPerson" class="green">ګډونوال ثبت کړه</button><div id="adminMsg" class="status hidden"></div>
 <div class="grid" style="margin-top:16px"><input id="search" placeholder="د ګډونوال نوم، تخلص یا د پلار نوم ولټوه"><button id="export" class="gold">Excel فایل ښکته کړه</button></div><div class="muted" id="participantCount"></div><div class="tablewrap"><table><thead><tr><th>شمېره</th><th>نوم</th><th>تخلص</th><th>د پلار نوم</th><th>ګټلی؟</th></tr></thead><tbody id="peopleRows"></tbody></table></div></section>
-<section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د سروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"></div><button id="schedule" class="gold">وخت ثبت کړه</button><button id="startDraw" class="green">قرعه‌کشي پیل کړه</button><p class="muted">قرعه‌کشي یوازې د ټاکل شوي وخت له رسېدو وروسته پیل کېدای شي. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
+<section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د څاروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"></div><button id="schedule" class="gold">وخت ثبت کړه</button><button id="startDraw" class="green">قرعه‌کشي پیل کړه</button><p class="muted">قرعه‌کشي یوازې د ټاکل شوي وخت له رسېدو وروسته پیل کېدای شي. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
 <section class="card"><h2>🏆 د پخوانیو ګټونکو تاریخچه</h2><button id="exportResults" class="dark">د پایلو Excel ښکته کړه</button><div class="tablewrap"><table><thead><tr><th>عنوان</th><th>ګټونکی</th><th>د اعلان نېټه</th></tr></thead><tbody id="historyRows"></tbody></table></div></section>
 </div>
-</main><footer>د سروان اکاډمۍ | د لاتري سیستم</footer>
+</main><footer>د څاروان اکاډمۍ | د لاتري سیستم</footer>
 <script>
 const SUPABASE_URL='https://dshwsctwbtmnctxelduh.supabase.co';
 const SUPABASE_KEY='sb_publishable_k4i-Xwr3fQ9kGCIIg3aqfw_zZxoHgOB';
