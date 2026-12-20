@@ -34,10 +34,12 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 <body>
 <header><h1>🎉 د څاروان اکاډمۍ لاتري</h1><p>د ګډونوالو نوملیکنه، ژوندۍ قرعه‌کشي او د پایلو اعلان</p></header>
 <main>
+<section class="card" id="sponsorBanner" style="text-align:center;background:linear-gradient(120deg,#eff6ff,#fef3c7);border:2px solid #f59e0b"><div class="muted">د لاتري جوړوونکی</div><div id="sponsorDisplay" style="font-size:clamp(22px,5vw,38px);font-weight:bold;color:#14213d;padding:10px">د څاروان اکاډمۍ</div><div>له خوا جوړه شوې ده</div></section>
 <section class="card live"><h2>🔴 ژوندۍ لاتري</h2><div id="countdown" class="countdown hidden"><span id="clockIcon">⏱️</span> <span id="clockText"></span></div><div class="state" id="liveState">اوس مهال کومه فعاله قرعه‌کشي نشته.</div><div class="name-display"><div id="rolling" aria-live="polite"></div></div><div class="celebration" id="celebration"><span>🎉</span><span>🌸</span><span>🎊</span><span>🌹</span><span>🏆</span><span>🌷</span><span>🎉</span></div><div class="winner" id="liveWinner">د ګټونکي نوم دلته ښکاري</div><div class="when" id="liveWhen"></div></section>
 <button id="adminToggle" class="admin-toggle">⚙️ مدیر</button><section class="card hidden" id="loginCard"><h2>🔐 د مدیر ننوتل</h2><p class="muted">د مدیر ایمیل ته به شپږ عددي کوډ ولېږل شي.</p><input id="password" type="password" autocomplete="current-password" placeholder="پاسورډ"><button id="passwordLogin" class="green">په پاسورډ ننوتل</button><button id="sendOtp">د تایید کوډ راولېږه</button><div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="۶ عددي کوډ"><button id="verifyOtp" class="green">تایید او ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
 <div id="adminArea" class="hidden">
 <section class="card"><div class="grid" style="align-items:center"><h2>⚙️ د مدیر کنټرول</h2><button id="logout" class="red">وتل</button></div>
+<h2>🏢 د لاتري جوړوونکي نوم</h2><input id="sponsorInput" placeholder="د شرکت یا شخص نوم"><button id="saveSponsor" class="green">نوم ثبت کړه</button><div id="sponsorMsg" class="status hidden"></div>
 <button id="setPassword" class="dark">د مدیر پاسورډ ټاکل</button><div id="passwordMsg" class="status hidden"></div><h2>ګډونوال ثبتول</h2><div class="grid"><input id="first" placeholder="نوم"><input id="surname" placeholder="تخلص"><input id="father" placeholder="د پلار نوم"></div><button id="addPerson" class="green">ګډونوال ثبت کړه</button>
 <div class="status" style="background:#f0fdf4;color:#166534;margin-top:16px">
 <strong>📥 د Excel له لارې ګډونوال اضافه کړه</strong>
@@ -80,7 +82,7 @@ async function checkSession(){
  $("adminToggle").classList.toggle("hidden",isAdmin);
  $('loginCard').classList.add('hidden');$('adminArea').classList.toggle('hidden',!isAdmin);
  if(isAdmin){$('password').value='';$('otp').value='';}
- if(isAdmin){await loadAdmin()}
+ if(isAdmin){$('sponsorInput').value=liveSnapshot?.sponsor_name||'';await loadAdmin()}
 }
 $('adminToggle').onclick=()=>{const card=$('loginCard');card.classList.toggle('hidden');if(!card.classList.contains('hidden')){$('password').value='';$('otp').value='';hide('otpArea');hide('loginMsg');card.scrollIntoView({behavior:'smooth',block:'center'});$('password').focus();}};
 $('passwordLogin').onclick=async()=>{
@@ -89,6 +91,18 @@ $('passwordLogin').onclick=async()=>{
  const {error}=await db.auth.signInWithPassword({email,password});
  if(error){msg('loginMsg','ننوتل ناکام شول: '+error.message);return}
  $('password').value='';await checkSession();
+};
+$('saveSponsor').onclick=async()=>{
+ const name=$('sponsorInput').value.trim();
+ if(!name||name.length>120){msg('sponsorMsg','د شرکت یا شخص نوم ولیکه (تر ۱۲۰ تورو).');return}
+ $('saveSponsor').disabled=true;
+ try{
+ const {data,error}=await db.from('lottery_live').update({sponsor_name:name}).eq('id',1).select('sponsor_name').single();
+ if(error)throw error;
+ $('sponsorDisplay').textContent=data.sponsor_name;
+ msg('sponsorMsg','نوم ثبت شو او ټولو لیدونکو ته به ښکاري.');
+ }catch(e){msg('sponsorMsg','نوم ثبت نه شو: '+(e.message||'بیا هڅه وکړه'))}
+ finally{$('saveSponsor').disabled=false;}
 };
 $('setPassword').onclick=async()=>{
  const password=prompt('نوی پاسورډ ولیکه (لږ تر لږه ۸ توري):');
@@ -232,6 +246,7 @@ async function loadPublic(){
  if(!response.ok)throw new Error('Live connection failed');
  const rows=await response.json(),data=rows[0];if(!data)return;
  liveSnapshot=data;updateClock();
+ $('sponsorDisplay').textContent=data.sponsor_name||'د څاروان اکاډمۍ';
  $('liveState').textContent=data.status==='scheduled'?'راتلونکې لاتري: '+(data.title||'') : data.status==='running'?'قرعه‌کشي روانه ده...':data.status==='winner'?'قرعه‌کشي بشپړه شوه':'اوس مهال کومه فعاله قرعه‌کشي نشته.';
  $('celebration').classList.toggle('active',data.status==='winner'&&!!data.winner_name);document.querySelector('.live').classList.toggle('won',data.status==='winner'&&!!data.winner_name);
  if(data.status==='running'&&data.current_name){if($('rolling').textContent!==data.current_name)displayRollingName(data.current_name)}else{$('rolling').textContent='';$('rolling').classList.remove('name-pop')}
