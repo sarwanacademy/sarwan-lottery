@@ -217,17 +217,18 @@ setInterval(updateClock,250);
 async function loadPublic(){
  if(publicLoading)return;publicLoading=true;
  try{
- const {data,error}=await db.from('lottery_live').select('*').eq('id',1).maybeSingle();
- if(error){$('liveState').textContent='ژوندۍ اړیکه نشته، بیا هڅه کېږي.';return;} if(!data)return;
+ const response=await fetch(SUPABASE_URL+'/rest/v1/lottery_live?id=eq.1&select=*',{headers:{apikey:SUPABASE_KEY},cache:'no-store'});
+ if(!response.ok)throw new Error('Live connection failed');
+ const rows=await response.json(),data=rows[0];if(!data)return;
  liveSnapshot=data;updateClock();
  $('liveState').textContent=data.status==='scheduled'?'راتلونکې لاتري: '+(data.title||'') : data.status==='running'?'قرعه‌کشي روانه ده...':data.status==='winner'?'قرعه‌کشي بشپړه شوه':'اوس مهال کومه فعاله قرعه‌کشي نشته.';
  $('celebration').classList.toggle('active',data.status==='winner'&&!!data.winner_name);document.querySelector('.live').classList.toggle('won',data.status==='winner'&&!!data.winner_name);
  if(data.status==='running'&&data.current_name){if($('rolling').textContent!==data.current_name)displayRollingName(data.current_name)}else{$('rolling').textContent='';$('rolling').classList.remove('name-pop')}
  $('liveWinner').textContent=data.winner_name?('🏆 '+data.winner_name+' '+(data.winner_surname||'')):'د ګټونکي نوم دلته ښکاري';
  $('liveWhen').textContent=data.announced_at?'د اعلان نېټه: '+fmt(data.announced_at):data.scheduled_at?'د پیل ټاکل شوی وخت: '+fmt(data.scheduled_at):'';
-}finally{publicLoading=false;}
+}catch(e){$('liveState').textContent='ژوندۍ اړیکه نشته، بیا هڅه کېږي.';}finally{publicLoading=false;}
 }
-db.channel('lottery-live-updates').on('postgres_changes',{event:'*',schema:'public',table:'lottery_live',filter:'id=eq.1'},loadPublic).subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){$('liveState').textContent='ژوندۍ اړیکه کمزورې ده، د تازه معلوماتو انتظار...';}});
+
 db.auth.onAuthStateChange(()=>setTimeout(checkSession,0));
 loadPublic();setInterval(loadPublic,1200);checkSession();
 </script></body></html>
