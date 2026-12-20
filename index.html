@@ -175,12 +175,14 @@ $('startDraw').onclick=async()=>{
  const eligible=(all||[]).filter(p=>!won.has(p.id));
  if(!eligible.length){msg('drawMsg','ټول ګډونوال مخکې ګټونکي شوي دي یا ګډونوال نشته.');return}
  $('startDraw').disabled=true;
- await db.from('lottery_draws').update({status:'running',started_at:new Date().toISOString()}).eq('id',live.draw_id);
- await db.from('lottery_live').update({status:'running',current_name:null,updated_at:new Date().toISOString()}).eq('id',1);
+ const {error:drawStartError}=await db.from('lottery_draws').update({status:'running',started_at:new Date().toISOString()}).eq('id',live.draw_id);
+ if(drawStartError){msg('drawMsg','قرعه‌کشي پیل نه شوه: '+drawStartError.message);$('startDraw').disabled=false;return;}
+ const {data:liveStarted,error:liveStartError}=await db.from('lottery_live').update({status:'running',current_name:null,updated_at:new Date().toISOString()}).eq('id',1).select('id,status').maybeSingle();
+ if(liveStartError||!liveStarted){msg('drawMsg','ژوندی حالت نورو ته نه خپرېږي: '+(liveStartError?.message||'د مدیر د UPDATE اجازه نشته یا قطار نه موندل کېږي.'));$('startDraw').disabled=false;return;}
  $('liveState').textContent='قرعه‌کشي روانه ده...';$('liveWinner').textContent='';$('liveWhen').textContent='';
  const intervalMs=Math.max(1,Math.min(60,Number(live.interval_seconds)||10))*1000;
  let n=0;
- const showNextName=async()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);displayRollingName(shown);n++;const {error:publishError}=await db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1);if(publishError){msg('drawMsg','نوم په سکرین ښکاري، خو نورو ته د لېږلو ستونزه ده: '+publishError.message)}};
+ const showNextName=async()=>{const shown=fullName(eligible[Math.floor(Math.random()*eligible.length)]);displayRollingName(shown);n++;const {data:published,error:publishError}=await db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1).select('id,current_name').maybeSingle();if(publishError||!published){msg('drawMsg','نوم ستا پر سکرین ښکاري، خو نورو ته ونه لېږل شو: '+(publishError?.message||'ډیټابېس هېڅ قطار تازه نه کړ. د مدیر د اجازې ستونزه ده.'));return;}msg('drawMsg','نوم ټولو لیدونکو ته ولېږل شو: '+shown);};
  showNextName();
  const spin=setInterval(()=>{if(n>=10){clearInterval(spin);return}showNextName()},intervalMs);
  await new Promise(r=>setTimeout(r,intervalMs*9));clearInterval(spin);
