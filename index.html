@@ -93,7 +93,7 @@ function renderPeople(){
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let excelRows=[];
-function cleanHeader(v){return String(v||'').trim().toLowerCase().replace(/[\\s_\\-]/g,'')}
+function cleanHeader(v){return String(v||'').trim().toLowerCase().replace(/[\s_-]/g,'')}
 function pickColumn(headers,keys){return headers.find(h=>keys.includes(cleanHeader(h)))}
 $('previewExcel').onclick=()=>{
  const file=$('excelFile').files[0];
