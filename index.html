@@ -44,7 +44,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 </div>
 <div id="adminMsg" class="status hidden"></div>
 <div class="grid" style="margin-top:16px"><input id="search" placeholder="د ګډونوال نوم، تخلص یا د پلار نوم ولټوه"><button id="export" class="gold">Excel فایل ښکته کړه</button></div><div class="muted" id="participantCount"></div><div class="tablewrap"><table><thead><tr><th>شمېره</th><th>نوم</th><th>تخلص</th><th>د پلار نوم</th><th>ګټلی؟</th></tr></thead><tbody id="peopleRows"></tbody></table></div></section>
-<section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د څاروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"><label>د دوو نومونو ترمنځ وخت (ثانیې)<input id="nameInterval" type="number" min="1" max="60" step="1" value="10"></label></div><p class="muted">دلته ۱۰ یا ۲۰ ثانیې وټاکه. هر نوم به همدومره وخت ښکاري، بیا به بل نوم راشي.</p><button id="schedule" class="gold">وخت ثبت کړه</button><button id="startDraw" class="green">قرعه‌کشي پیل کړه</button><p class="muted">قرعه‌کشي یوازې د ټاکل شوي وخت له رسېدو وروسته پیل کېدای شي. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
+<section class="card"><h2>⏰ د لاتري وخت او پیل</h2><div class="grid"><input id="drawTitle" placeholder="د لاتري عنوان" value="د څاروان اکاډمۍ لاتري"><input id="drawTime" type="datetime-local"><label>د دوو نومونو ترمنځ وخت (ثانیې)<input id="nameInterval" type="number" min="1" max="60" step="1" value="10"></label></div><p class="muted">دلته ۱۰ یا ۲۰ ثانیې وټاکه. هر نوم به همدومره وخت ښکاري، بیا به بل نوم راشي.</p><button id="schedule" class="gold">وخت ثبت کړه</button><p class="muted">قرعه‌کشي به په ټاکلي وخت په اتومات ډول پیل شي. مدیر ته د پیل تڼۍ وهلو اړتیا نشته. پخوانی ګټونکی بیا نه انتخابېږي.</p><div id="drawMsg" class="status hidden"></div></section>
 <section class="card"><h2>🏆 د پخوانیو ګټونکو تاریخچه</h2><button id="exportResults" class="dark">د پایلو Excel ښکته کړه</button><div class="tablewrap"><table><thead><tr><th>عنوان</th><th>ګټونکی</th><th>د اعلان نېټه</th></tr></thead><tbody id="historyRows"></tbody></table></div></section>
 </div>
 </main><footer>د څاروان اکاډمۍ | د لاتري سیستم</footer>
@@ -162,40 +162,6 @@ $('schedule').onclick=async()=>{
  const {error:le}=await db.from('lottery_live').upsert({id:1,draw_id:draw.id,title,status:'scheduled',scheduled_at:when.toISOString(),interval_seconds:intervalSeconds,current_name:null,winner_name:null,winner_surname:null,announced_at:null,updated_at:new Date().toISOString()});
  if(le){msg('drawMsg','لاتري جوړه شوه خو ژوندی حالت نه شو تازه کېدای: '+le.message);return}
  msg('drawMsg','د لاتري وخت ثبت شو: '+fmt(when));
-};
-$('startDraw').onclick=async()=>{
- const {data:live,error:liveErr}=await db.from('lottery_live').select('*').eq('id',1).maybeSingle();
- if(liveErr){msg('drawMsg','د لاتري حالت نه لوډ کېږي: '+liveErr.message);return}
- if(!live?.draw_id||live.status!=='scheduled'){msg('drawMsg','لومړی د لاتري وخت ثبت کړه.');return}
- if(new Date(live.scheduled_at)>new Date()){msg('drawMsg','ټاکل شوی وخت لا نه دی رسېدلی: '+fmt(live.scheduled_at));return}
- const {data:all,error}=await db.from('lottery_participants').select('*');
- if(error){msg('drawMsg','ګډونوال نه لوډ کېږي: '+error.message);return}
- const {data:old}=await db.from('lottery_draws').select('winner_participant_id');
- const won=new Set((old||[]).map(x=>x.winner_participant_id).filter(Boolean));
- const eligible=(all||[]).filter(p=>!won.has(p.id));
- if(!eligible.length){msg('drawMsg','ټول ګډونوال مخکې ګټونکي شوي دي یا ګډونوال نشته.');return}
- $('startDraw').disabled=true;
- const {error:drawStartError}=await db.from('lottery_draws').update({status:'running',started_at:new Date().toISOString()}).eq('id',live.draw_id);
- if(drawStartError){msg('drawMsg','قرعه‌کشي پیل نه شوه: '+drawStartError.message);$('startDraw').disabled=false;return;}
- const {data:liveStarted,error:liveStartError}=await db.from('lottery_live').update({status:'running',current_name:null,updated_at:new Date().toISOString()}).eq('id',1).select('id,status').maybeSingle();
- if(liveStartError||!liveStarted){msg('drawMsg','ژوندی حالت نورو ته نه خپرېږي: '+(liveStartError?.message||'د مدیر د UPDATE اجازه نشته یا قطار نه موندل کېږي.'));$('startDraw').disabled=false;return;}
- $('liveState').textContent='قرعه‌کشي روانه ده...';$('liveWinner').textContent='';$('liveWhen').textContent='';
- const intervalMs=Math.max(1,Math.min(60,Number(live.interval_seconds)||10))*1000;
- let n=0,lastShown='';
- const showNextName=async()=>{const alternatives=eligible.filter(p=>fullName(p)!==lastShown);const pool=alternatives.length?alternatives:eligible;const shown=fullName(pool[Math.floor(Math.random()*pool.length)]);lastShown=shown;displayRollingName(shown);n++;const {data:published,error:publishError}=await db.from('lottery_live').update({current_name:shown,updated_at:new Date().toISOString()}).eq('id',1).select('id,current_name').maybeSingle();if(publishError||!published){msg('drawMsg','نوم ستا پر سکرین ښکاري، خو نورو ته ونه لېږل شو: '+(publishError?.message||'ډیټابېس هېڅ قطار تازه نه کړ. د مدیر د اجازې ستونزه ده.'));return;}msg('drawMsg','نوم ټولو لیدونکو ته ولېږل شو: '+shown);};
- for(let i=0;i<10;i++){
-  await showNextName();
-  await new Promise(r=>setTimeout(r,intervalMs));
- }
- const winner=eligible[Math.floor(Math.random()*eligible.length)],now=new Date().toISOString();
- const {error:entryErr}=await db.from('lottery_draw_entries').insert(eligible.map(p=>({draw_id:live.draw_id,participant_id:p.id})));
- if(entryErr){msg('drawMsg','د ګډونوالو لېست خوندي نه شو: '+entryErr.message);$('startDraw').disabled=false;return}
- const {error:winErr}=await db.from('lottery_draws').update({status:'completed',completed_at:now,winner_participant_id:winner.id}).eq('id',live.draw_id);
- if(winErr){msg('drawMsg','ګټونکی خوندي نه شو: '+winErr.message);$('startDraw').disabled=false;return}
- const {error:pubErr}=await db.from('lottery_live').update({status:'winner',current_name:null,winner_name:winner.first_name,winner_surname:winner.surname,announced_at:now,updated_at:now}).eq('id',1);
- if(pubErr){msg('drawMsg','ګټونکی ثبت شو خو عامه اعلان تازه نه شو: '+pubErr.message)}
- $('rolling').textContent='';$('liveState').textContent='قرعه‌کشي بشپړه شوه';$('liveWinner').textContent='🏆 '+fullName(winner);$('liveWhen').textContent='د اعلان نېټه: '+fmt(now);
- msg('drawMsg','ګټونکی اعلان شو: '+fullName(winner));$('startDraw').disabled=false;await loadAdmin();
 };
 async function loadHistory(){
  const {data,error}=await db.from('lottery_draws').select('id,title,completed_at,winner_participant_id,lottery_participants(first_name,surname,father_name)').not('winner_participant_id','is',null).order('completed_at',{ascending:false});
