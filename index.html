@@ -55,7 +55,7 @@ async function checkSession(){
 $('sendOtp').onclick=async()=>{
  const email=$('email').value.trim().toLowerCase();
  if(email!==ADMIN){msg('loginMsg','دا ایمیل د مدیر له ایمیل سره برابر نه دی.');return}
- const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+ const {error}=await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:'https://sarwanacademy.github.io/sarwan-lottery/'}});
  if(error){msg('loginMsg','کوډ ونه لېږل شو: '+error.message);return}
  $('otpArea').classList.remove('hidden');msg('loginMsg','کوډ ستا ایمیل ته واستول شو. Inbox او Spam دواړه وګوره.');
 };
