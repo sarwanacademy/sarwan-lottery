@@ -29,7 +29,7 @@ footer{text-align:center;color:#64748b;padding:20px;font-size:12px}
 <header><h1>🎉 د څاروان اکاډمۍ لاتري</h1><p>د ګډونوالو نوملیکنه، ژوندۍ قرعه‌کشي او د پایلو اعلان</p></header>
 <main>
 <section class="card live"><h2>🔴 ژوندۍ لاتري</h2><div class="state" id="liveState">اوس مهال کومه فعاله قرعه‌کشي نشته.</div><div id="rolling"></div><div class="winner" id="liveWinner">د ګټونکي نوم دلته ښکاري</div><div class="when" id="liveWhen"></div></section>
-<button id="adminToggle" class="admin-toggle">⚙️ مدیر</button><section class="card hidden" id="loginCard"><h2>🔐 د مدیر ننوتل</h2><p class="muted">د مدیر ایمیل ته به شپږ عددي کوډ ولېږل شي.</p><input id="email" type="email" placeholder="د مدیر ایمیل" value="matiullahsarwan0@gmail.com"><input id="password" type="password" autocomplete="current-password" placeholder="پاسورډ"><button id="passwordLogin" class="green">په پاسورډ ننوتل</button><button id="sendOtp">د تایید کوډ راولېږه</button><div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="۶ عددي کوډ"><button id="verifyOtp" class="green">تایید او ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
+<button id="adminToggle" class="admin-toggle">⚙️ مدیر</button><section class="card hidden" id="loginCard"><h2>🔐 د مدیر ننوتل</h2><p class="muted">د مدیر ایمیل ته به شپږ عددي کوډ ولېږل شي.</p><input id="email" type="email" placeholder="User / ایمیل" autocomplete="username"><input id="password" type="password" autocomplete="current-password" placeholder="پاسورډ"><button id="passwordLogin" class="green">په پاسورډ ننوتل</button><button id="sendOtp">د تایید کوډ راولېږه</button><div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="۶ عددي کوډ"><button id="verifyOtp" class="green">تایید او ننوتل</button></div><div id="loginMsg" class="status hidden"></div></section>
 <div id="adminArea" class="hidden">
 <section class="card"><div class="grid" style="align-items:center"><h2>⚙️ د مدیر کنټرول</h2><button id="logout" class="red">وتل</button></div>
 <button id="setPassword" class="dark">د مدیر پاسورډ ټاکل</button><div id="passwordMsg" class="status hidden"></div><h2>ګډونوال ثبتول</h2><div class="grid"><input id="first" placeholder="نوم"><input id="surname" placeholder="تخلص"><input id="father" placeholder="د پلار نوم"></div><button id="addPerson" class="green">ګډونوال ثبت کړه</button>
@@ -72,10 +72,11 @@ async function checkSession(){
  const {data:{session}}=await db.auth.getSession();currentSession=session;
  const isAdmin=session?.user?.email?.toLowerCase()===ADMIN;
  $("adminToggle").classList.toggle("hidden",isAdmin);
- $('loginCard').classList.toggle('hidden',isAdmin);$('adminArea').classList.toggle('hidden',!isAdmin);
+ $('loginCard').classList.add('hidden');$('adminArea').classList.toggle('hidden',!isAdmin);
+ if(isAdmin){$('email').value='';$('password').value='';$('otp').value='';}
  if(isAdmin){await loadAdmin()}
 }
-$('adminToggle').onclick=()=>{$('loginCard').classList.toggle('hidden');if(!$('loginCard').classList.contains('hidden'))$('loginCard').scrollIntoView({behavior:'smooth',block:'center'});};
+$('adminToggle').onclick=()=>{const card=$('loginCard');card.classList.toggle('hidden');if(!card.classList.contains('hidden')){$('email').value='';$('password').value='';$('otp').value='';hide('otpArea');hide('loginMsg');card.scrollIntoView({behavior:'smooth',block:'center'});$('email').focus();}};
 $('passwordLogin').onclick=async()=>{
  const email=$('email').value.trim().toLowerCase(),password=$('password').value;
  if(email!==ADMIN||!password){msg('loginMsg','د مدیر ایمیل او پاسورډ ولیکه.');return}
